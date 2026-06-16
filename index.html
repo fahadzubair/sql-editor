@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        /* Main container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Query Section */
+        .query-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .query-section h2 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-execute {
+            background: #667eea;
+            color: white;
+            flex: 1;
+        }
+
+        .btn-execute:hover {
+            background: #5568d3;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        /* Content area (Schema + Output) */
+        .content-area {
+            display: grid;
+            grid-template-columns: 25% 1fr;
+            gap: 20px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Schema Section */
+        .schema-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+        }
+
+        .schema-section h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .table-group {
+            margin-bottom: 20px;
+        }
+
+        .table-name {
+            font-weight: 600;
+            color: #764ba2;
+            padding: 8px;
+            background: #f8f8f8;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .table-name:hover {
+            background: #efefef;
+        }
+
+        .columns {
+            list-style: none;
+            padding-left: 12px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .columns li {
+            padding: 4px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .column-type {
+            color: #999;
+            font-size: 11px;
+            margin-left: 4px;
+        }
+
+        /* Output Section */
+        .output-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .output-section h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #667eea;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        /* Results table */
+        .results-container {
+            overflow: auto;
+            flex: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table thead {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+        }
+
+        table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #667eea;
+            border-bottom: 2px solid #ddd;
+        }
+
+        table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        table tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .content-area {
+                grid-template-columns: 1fr;
+            }
+
+            .query-section textarea {
+                height: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <h1>SQL Editor</h1>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Query Section -->
+        <div class="query-section">
+            <h2>Query Editor</h2>
+            <textarea id="queryInput" placeholder="Enter your SQL query here... e.g., SELECT * FROM students LIMIT 10;"></textarea>
+            <div class="button-group">
+                <button class="btn-execute" onclick="executeQuery()">▶ Execute Query</button>
+                <button class="btn-clear" onclick="clearQuery()">Clear</button>
+            </div>
+        </div>
+
+        <!-- Content Area (Schema + Output) -->
+        <div class="content-area">
+            <!-- Schema Section -->
+            <div class="schema-section">
+                <h2>Database Schema</h2>
+                <div id="schemaContainer" class="empty-state">Loading schema...</div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="output-section">
+                <h2>Query Results</h2>
+                <div id="status" class="status"></div>
+                <div class="results-container">
+                    <div id="outputContainer" class="empty-state">Run a query to see results</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+
+        // ============ Initialization ============
+        // Load schema when page loads
+        window.addEventListener('load', () => {
+            loadSchema();
+            checkHealth();
+        });
+
+        // ============ Health Check ============
+        // Verify backend connection
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (!response.ok) {
+                    showStatus('Backend connection failed', 'error');
+                }
+            } catch (error) {
+                showStatus('Cannot connect to backend. Make sure the server is running on port 8000', 'error');
+            }
+        }
+
+        // ============ Schema Loading ============
+        // Fetch and display database schema
+        async function loadSchema() {
+            try {
+                const response = await fetch(`${API_BASE}/schema`);
+                const data = await response.json();
+                displaySchema(data.tables);
+            } catch (error) {
+                document.getElementById('schemaContainer').innerHTML = `<p style="color: red;">Error loading schema: ${error.message}</p>`;
+            }
+        }
+
+        // Display schema in HTML
+        function displaySchema(tables) {
+            const container = document.getElementById('schemaContainer');
+            container.innerHTML = '';
+
+            tables.forEach(table => {
+                const tableDiv = document.createElement('div');
+                tableDiv.className = 'table-group';
+
+                // Table name
+                const tableName = document.createElement('div');
+                tableName.className = 'table-name';
+                tableName.textContent = `📋 ${table.name}`;
+                tableDiv.appendChild(tableName);
+
+                // Columns list
+                const columnsList = document.createElement('ul');
+                columnsList.className = 'columns';
+
+                table.columns.forEach(col => {
+                    const li = document.createElement('li');
+                    const isPK = col.primary_key ? '🔑 ' : '• ';
+                    li.innerHTML = `${isPK}<strong>${col.name}</strong> <span class="column-type">${col.type}</span>`;
+                    columnsList.appendChild(li);
+                });
+
+                tableDiv.appendChild(columnsList);
+                container.appendChild(tableDiv);
+            });
+        }
+
+        // ============ Query Execution ============
+        // Execute the SQL query
+        async function executeQuery() {
+            const query = document.getElementById('queryInput').value.trim();
+
+            if (!query) {
+                showStatus('Please enter a query', 'info');
+                return;
+            }
+
+            // Show loading state
+            const outputContainer = document.getElementById('outputContainer');
+            outputContainer.innerHTML = '<div class="empty-state"><span class="spinner"></span>Executing query...</div>';
+            showStatus('Executing query...', 'info');
+
+            try {
+                const response = await fetch(`${API_BASE}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                    showStatus(`✓ Query executed successfully (${data.row_count} rows)`, 'success');
+                } else {
+                    showStatus(`✗ ${data.error}`, 'error');
+                    outputContainer.innerHTML = '<div class="empty-state">No results to display</div>';
+                }
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+                outputContainer.innerHTML = '<div class="empty-state">Error executing query</div>';
+            }
+        }
+
+        // Display query results as a table
+        function displayResults(data) {
+            const container = document.getElementById('outputContainer');
+
+            // Handle non-SELECT queries (INSERT, UPDATE, DELETE)
+            if (!data.columns || data.columns.length === 0) {
+                container.innerHTML = `<div class="empty-state">Query executed successfully</div>`;
+                return;
+            }
+
+            // Create table for SELECT results
+            let html = '<table><thead><tr>';
+
+            // Table headers
+            data.columns.forEach(col => {
+                html += `<th>${col}</th>`;
+            });
+
+            html += '</tr></thead><tbody>';
+
+            // Table rows
+            data.rows.forEach(row => {
+                html += '<tr>';
+                data.columns.forEach(col => {
+                    const value = row[col] === null ? '<em>NULL</em>' : row[col];
+                    html += `<td>${value}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        // ============ UI Utilities ============
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+
+            // Auto-hide success messages
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.className = 'status';
+                }, 3000);
+            }
+        }
+
+        // Clear query input
+        function clearQuery() {
+            document.getElementById('queryInput').value = '';
+            document.getElementById('queryInput').focus();
+        }
+
+        // Allow Ctrl+Enter to execute query
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                executeQuery();
+            }
+        });
+    </script>
+</body>
+</html>
